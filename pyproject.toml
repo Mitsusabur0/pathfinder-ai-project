@@ -1,0 +1,83 @@
+# Rules Arbiter package and tool configuration.
+# Runtime dependencies stay lean; layout parsing and embedding packages live in the optional
+# `preparation` extra so the online image never inherits the larger document-processing stack.
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rules-arbiter"
+version = "0.1.0"
+description = "Unofficial, citation-first Pathfinder 2e GM Core rules research service"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Rules Arbiter contributors" }]
+dependencies = [
+  "alembic>=1.16,<2",
+  "fastapi>=0.116,<1",
+  "httpx>=0.28,<1",
+  "pydantic>=2.11,<3",
+  "pydantic-settings>=2.10,<3",
+  "sqlalchemy>=2.0.41,<3",
+  "structlog>=25.4,<26",
+  "uvicorn[standard]>=0.35,<1",
+]
+
+[project.optional-dependencies]
+preparation = [
+  "chromadb==1.5.9",
+  "docling>=2.42,<3",
+  "pdfplumber>=0.11.7,<1",
+  "psutil>=7,<8",
+  "pypdf>=5.8,<7",
+  "sentence-transformers>=5,<6",
+]
+
+[dependency-groups]
+dev = [
+  "httpx2>=2.9,<3",
+  "mypy>=1.17,<2",
+  "pytest>=8.4,<10",
+  "pytest-cov>=6.2,<8",
+  "pyyaml>=6,<7",
+  "ruff>=0.12,<1",
+  "types-psutil>=7,<8",
+  "types-pyyaml>=6,<7",
+]
+
+[project.scripts]
+rules-arbiter = "rules_arbiter.main:run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rules_arbiter"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["rules_arbiter"]
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+testpaths = ["tests"]
+markers = [
+  "integration: requires a local service or database boundary",
+  "live: may use paid or networked providers and is never run by the default quality command",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["rules_arbiter"]

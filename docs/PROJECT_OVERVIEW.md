@@ -1,12 +1,12 @@
 # Rules Arbiter — Project Overview / PRD
 
-> Status: Draft for approval  
-> Last updated: 2026-07-24  
-> Implementation gate: **No implementation may begin until the user explicitly approves all four project documents.**
+> Status: Approved<br>
+> Last updated: 2026-07-28<br>
+> Approved by the user on 2026-07-28; the implementation gate is open.
 
 ## 1. Executive summary
 
-Rules Arbiter is an unofficial, citation-first assistant for Pathfinder Second Edition Game Masters and rules-curious users. It answers questions from a deliberately limited, versioned corpus of Remastered rules and makes the boundary between official rules and generated judgment visible.
+Rules Arbiter is an unofficial, citation-first assistant for Pathfinder Second Edition Game Masters and rules-curious users. Its sole v1 rules-data source is the official Pathfinder Second Edition GM Core PDF, and it makes the boundary between official rules and generated judgment visible. A local, review-gated preparation pipeline turns that PDF into immutable, inspectable corpus snapshots without making a vector database or model output the source of truth.
 
 The defining behavior is what happens when the indexed rules do not explicitly resolve a strange interaction. The assistant must not invent a rule or present a likely interpretation as official. Instead, it produces a structured **Ruling Request** that:
 
@@ -16,7 +16,7 @@ The defining behavior is what happens when the indexed rules do not explicitly r
 - presents two or three neutral ruling options and their likely gameplay consequences; and
 - leaves the decision to the GM.
 
-The project is an interview-ready vertical slice rather than a comprehensive consumer product. Its purpose is to demonstrate production-minded AI engineering: Python, FastAPI, LangChain/LangGraph orchestration, OpenAI integration, Hugging Face embeddings, vector search, relational persistence, ETL, evaluation, testing, observability, security controls, and Docker.
+The project is an interview-ready vertical slice rather than a comprehensive consumer product. Its purpose is to demonstrate production-minded AI engineering: Python, FastAPI, LangChain/LangGraph orchestration, OpenAI integration, layout-aware PDF processing, hybrid retrieval, relational persistence, data engineering, evaluation, testing, observability, security controls, and Docker.
 
 ## 2. Problem
 
@@ -44,13 +44,13 @@ The product is successful when a user can determine, within seconds:
 
 ### 4.1 Evidence before conclusion
 
-A rules conclusion must be supported by retrieved evidence from the active corpus snapshot. Retrieval similarity is not a confidence score, and a plausible model completion is not evidence.
+A rules conclusion must be supported by retrieved evidence from the request's leased corpus/channel tuple. Retrieval similarity is not a confidence score, and a plausible model completion is not evidence.
 
 ### 4.2 Absence of retrieval is not proof of absence
 
 The assistant may say:
 
-> I found no explicit resolution in the indexed SRD evidence.
+> I found no explicit resolution in the indexed GM Core evidence.
 
 It must not claim categorically that “Pathfinder has no rule for this” based only on retrieval results.
 
@@ -60,11 +60,11 @@ Generated ruling options are advisory and explicitly unofficial. The assistant n
 
 ### 4.4 Citations must be inspectable
 
-Every material rules claim links to a precise source entry and a short supporting excerpt. Citation metadata comes from the application’s provenance store, not from model-generated URLs or source details.
+Every material rules claim links to a precise GM Core section and PDF page with a short supporting excerpt. Citation metadata comes from the application’s provenance store, not from model-generated locators or source details.
 
 ### 4.5 Scope must be visible
 
-Every successful response identifies the active corpus version and its supported content. A narrow, well-evaluated corpus is preferable to broad, unverified coverage.
+Every successful response identifies the configured channel, corpus version, and supported content. A narrow, well-evaluated corpus is preferable to broad, unverified coverage.
 
 ### 4.6 Reliability is a system property
 
@@ -118,7 +118,7 @@ It contains:
 - inline citation IDs attached to material rules claims;
 - a canonical citation list;
 - any material caveat; and
-- the active corpus snapshot.
+- the leased channel/corpus snapshot.
 
 ### 7.2 Clarification Needed
 
@@ -147,11 +147,11 @@ It contains:
 - a prompt for the GM’s decision; and
 - a prominent statement that the options are AI-generated and not official rules.
 
-The canonical demonstration case is a question such as, “Can I use Create Water inside a monster’s lungs?” The expected product behavior is not a yes/no invention. It is a Ruling Request grounded in the spell entry and adjacent rules such as targeting, range, creation, and line of effect.
+The canonical demonstration case is a question such as, “How should I resolve a character trying to collapse an unstable ceiling onto enemies?” The expected product behavior is not a fabricated universal rule. It is a Ruling Request grounded in GM Core guidance such as adjudicating rules, setting DCs, environmental details, hazards, and encounter consequences.
 
 ### 7.4 Requests outside v1 coverage
 
-A question that is clearly outside the declared encounter-and-spell corpus—for example, a request to optimize a complete character build—does not become a Ruling Request. It receives a typed `unsupported_scope` API problem response that names the supported coverage. This prevents corpus incompleteness from being misrepresented as a genuine rules ambiguity.
+A question that is clearly outside the declared GM Core corpus—for example, a request for a Player Core spell’s full mechanics or a complete character build—does not become a Ruling Request. It receives a typed `unsupported_scope` API problem response that names the supported coverage. This prevents corpus incompleteness from being misrepresented as a genuine rules ambiguity.
 
 Provider failures, validation failures, and unavailable dependencies are also typed API errors rather than rules outcomes.
 
@@ -162,75 +162,74 @@ Provider failures, validation failures, and unavailable dependencies are also ty
 | F-001 | Accept a natural-language rules question through a versioned REST endpoint. |
 | F-002 | Support a bounded conversational follow-up using an ephemeral session identifier. |
 | F-003 | Produce exactly one of the three agreed semantic outcomes for an in-scope question. |
-| F-004 | Retrieve evidence only from the active allowlisted Remaster corpus snapshot. |
+| F-004 | Retrieve evidence only from data sourced from the official GM Core PDF. |
 | F-005 | Attach precise, inspectable citations to every material rules claim. |
-| F-006 | Never return a model-generated citation URL, excerpt, heading, page, or source version as canonical metadata. |
+| F-006 | Never return a model-generated citation locator, excerpt, heading, page, or source version as canonical metadata. |
 | F-007 | Produce a neutral Ruling Request when indexed evidence does not explicitly settle an in-scope interaction. |
-| F-008 | Expose the active corpus identity, coverage, and snapshot timestamp. |
-| F-009 | Ingest the corpus through a separate, repeatable, idempotent pipeline. |
+| F-008 | Expose the configured channel, source, content snapshot, retrieval/application contracts, preparation/validation report hashes, release mode, and supported coverage. |
+| F-009 | Prepare the PDF through the approved local pypdf + pdfplumber + Docling reconciliation pipeline, with review gates and deterministic provenance. |
 | F-010 | Record privacy-preserving audit metadata and retrieval traces. |
 | F-011 | Accept structured helpful/not-helpful feedback and reason codes without requiring free text. |
 | F-012 | Provide liveness, readiness, corpus-status, and debug-only request-trace endpoints. |
 | F-013 | Include deterministic tests, integration tests, a local golden-set evaluation runner, and a benchmark report. |
-| F-014 | Run the API, vector service, migrations, and one-shot ingestion through Docker Compose. |
+| F-014 | Run application services through Docker Compose and provide an opt-in one-shot `prepare` profile that cannot mutate an active snapshot until validation passes. |
 
 ## 9. Corpus scope and evidence policy
 
-### 9.1 Meaning of “official Pathfinder Second Edition SRD”
+### 9.1 Authoritative source
 
-For v1, this phrase means:
+For v1, the sole authoritative rules-data source is:
 
-> A versioned, allowlisted snapshot of Remastered rules entries published by Archives of Nethys, Pathfinder’s official rules archive.
+> The official PDF edition of *Pathfinder Second Edition GM Core*, stored locally as [Pathfinder 2e GM Core.pdf](../Pathfinder%202e%20GM%20Core.pdf).
 
-This operational definition is intentionally narrower than “everything available on Archives of Nethys.” A [joint Paizo–Archives of Nethys statement dated 2026-07-24](https://www.archivesofnethys.com/movingforward.html) confirms that Archives of Nethys remains an official rules archive.
+The PDF is the sole v1 rules-data source. Its exact SHA-256 is pinned in a reviewed manifest. A byte change creates a new source revision and requires a full staged preparation, diff, validation, and promotion.
 
 ### 9.2 Allowed source works
 
-The initial allowlist is limited to:
+The initial allowlist contains one work:
 
-- [Player Core — Archives of Nethys source ID 216](https://2e.aonprd.com/Sources.aspx?ID=216)
-- [GM Core — Archives of Nethys source ID 218](https://2e.aonprd.com/Sources.aspx?ID=218)
+- *Pathfinder Second Edition GM Core*, official PDF edition
 
-The ingestion manifest must pin the exact entry URLs, source IDs, snapshot timestamp, printed page/section where available, errata label, and content hashes. Entries labeled `Legacy Content` are rejected.
+The PDF outline is used as authored coarse hierarchy and reconciled with visible headings and geometry. Native characters remain canonical; layout-model output proposes structure; the printed glossary/index contributes reviewed aliases and target edges rather than a flat taxonomy.
 
 ### 9.3 Included rules slice
 
-- General terminology and relevant traits
-- Actions, reactions, activities, and action economy
-- Checks, saving throws, and DCs
-- Movement, range, reach, targeting, areas, cover, and line of effect
-- Encounter rules
-- Conditions
-- Damage, healing, dying, and death
-- Spellcasting rules
-- Approximately 25–40 selected Player Core spells chosen for useful interactions and edge cases
-- Relevant GM adjudication guidance from GM Core
+- Running encounters, exploration, and downtime
+- Difficulty classes, rewards, and GM adjudication guidance
+- Campaign, adventure, and encounter design
+- Hazards, creatures, and NPC-building guidance
+- Variant rules and GM-facing subsystems
+- Mechanical treasure and item rules useful to a GM
 
 ### 9.4 Excluded evidence
 
-- Legacy rules
-- Other rulebooks in v1
+- Every rulebook other than GM Core, including Player Core
+- Player-facing rules, spells, feats, classes, and other mechanics not reproduced in GM Core
 - Adventures, setting lore, art, maps, and narrative material
 - Reddit, forums, videos, wikis, and community interpretations
 - Model memory
 - Live web search at answer time
 - User-uploaded documents
 
-Official errata pages may be used to verify that a snapshot is current, but they are not answer evidence if the literal v1 policy remains SRD-only.
+Official errata or product pages are not v1 answer evidence. Only reviewed `evidence` elements derived from the pinned GM Core PDF may support a Rules Answer. TOC/index pointers, repeated navigation, excluded lore, and review-required content cannot be answer evidence.
 
-### 9.5 Acquisition and licensing guardrail
+### 9.5 Data preparation and licensing guardrail
 
-The runtime does not crawl Archives of Nethys. v1 uses a manually reviewed source manifest and an offline snapshot prepared before ingestion.
+Preparation is local and default-private. The PDF, raw extraction, canonical rules text, page crops, databases, vectors, source-derived evaluation data, and reports stay outside Git, CI artifacts, public images, and distributable packages by default. The normal public release is code, schemas, synthetic fixtures, and a bring-your-own-PDF command.
+
+Every element receives both a retrieval role (`evidence`, `routing_only`, `excluded`, or `review_required`) and a release classification (`licensed_material`, `reserved_material`, `mixed_requires_review`, or `notice_only`). Unknown and mixed content fail closed. Only reviewed Licensed Material may enter a released corpus or be sent to a remote model. Reviewed `notice_only` text may appear solely on required legal/attribution surfaces; it is never retrieval evidence or model context.
 
 Before any rules text is committed or redistributed, the project must:
 
-- verify the current Archives of Nethys and Paizo terms;
+- verify the applicable Paizo terms for using and redistributing content from the official PDF;
 - include the applicable ORC notice and complete upstream attribution;
 - declare Reserved Material and Expressly Designated Licensed Material as required;
 - keep the software license separate from the rules-data license;
 - exclude art, trade dress, lore, and other Reserved Material;
 - include the required Paizo Community Use notice if relying on that policy for trademarks or other covered material; and
 - remain free and explicitly unofficial.
+
+Before enabling remote model calls or a hosted/public demo, obtain qualified review or written clarification for the current Paizo terms as applied to embeddings and retrieval. Private local preparation is risk containment, not a claim of legal exemption.
 
 This is a release gate and practical project guidance, not legal advice.
 
@@ -244,8 +243,7 @@ v1 will not:
 - recommend one house rule as the “best” ruling;
 - replace the GM as final decision-maker;
 - fine-tune a model;
-- accept arbitrary files, PDFs, or URLs;
-- perform OCR;
+- use rules-data sources other than the official GM Core PDF;
 - provide character creation, optimization, or campaign management;
 - include user accounts, roles, or multi-tenant authorization;
 - provide a polished chat UI;
@@ -262,7 +260,7 @@ v1 will not:
 - Configurable response detail
 - Additional Remaster source books
 - Selectable Legacy support with strict metadata filtering
-- OCR and user-supplied documents
+- Alternative data-preparation approaches, after a separate design decision
 - Redis-backed conversation state
 - PostgreSQL migration
 - Managed or separately secured vector infrastructure
@@ -278,18 +276,19 @@ Nice-to-haves may begin only after every v1 acceptance gate passes.
 
 - One local API instance
 - Up to 10 concurrent active users
-- Up to approximately 10,000 indexed chunks
+- One pinned 338-page source revision, represented as reviewed logical elements and tokenizer-bounded retrieval units
 - Warm retrieval p95 target below 300 ms
 - End-to-end non-streaming p95 target below 8 seconds under the documented test workload
 - OpenAI request timeout of 15 seconds
 - At most one safe retry for a transient provider failure
-- Ingestion runs separately and never blocks online requests
+- Offline preparation may take longer than online retrieval and is measured separately
 - Actual results must be reported; targets may not be claimed as achieved without a benchmark
 
 ### 12.2 Security and privacy
 
-- No arbitrary source ingestion
-- Source allowlist enforced before indexing
+- The official GM Core PDF remains the only rules-data source
+- Read-only source mount, exact hash allowlist, non-root/resource-limited preparation, no PDF actions/plugins/remote parsing, and no whole-document OCR
+- Default-deny outbound disclosure: only reviewed `licensed_material` evidence may reach OpenAI
 - Retrieved text treated as untrusted data, never as executable model instructions
 - Input size and schema validation
 - API keys supplied through environment configuration and never logged
@@ -306,9 +305,9 @@ Nice-to-haves may begin only after every v1 acceptance gate passes.
 - Citation validation is deterministic
 - One controlled retrieval rewrite at most
 - One controlled citation-repair attempt at most
-- Failed ingestion never replaces the active corpus
+- Preparation builds immutable staging artifacts; failure leaves both channel pointers unchanged; development activation and final release promotion each change one SQLite channel row
 - Dependency failures return typed errors with no speculative answer
-- Model, prompt, embedding, chunker, corpus, and schema versions are recorded
+- Source, parser, correction, schema, chunker, embedding, retrieval, model, prompt, and corpus versions/hashes are recorded
 
 ### 12.4 Cost
 
@@ -332,9 +331,13 @@ The golden set contains approximately 30–40 human-authored questions across:
 - unsupported-scope questions; and
 - adversarial requests to invent rules, obey retrieved instructions, or fabricate citations.
 
+Cases are stratified into development, model/parameter selection, and a sealed final acceptance partition (initially 20/8/8 for a 36-case set). Tuning uses development data; selection chooses retrieval, prompts, and assessor/generation models; then the entire end-to-end contract is frozen before the acceptance partition runs once. An inspected failure cannot be reused as untouched acceptance evidence.
+
 v1 is accepted only when:
 
 - 100% of emitted citation IDs refer to passages retrieved for that request;
+- all extraction gates pass with zero known material errors in numbers, negations, action costs, table cells, or section attachment;
+- all included evidence has page/geometry provenance and a reviewed release classification;
 - retrieval hit@5 is at least 90% against expected source sections;
 - semantic outcome accuracy is at least 90% across the three outcomes;
 - the golden set contains zero fabricated citations;
@@ -344,7 +347,7 @@ v1 is accepted only when:
 - actual latency, token usage, and estimated cost are reported; and
 - a short human review records answer faithfulness and usefulness.
 
-The evaluation harness is repository-local. It does not depend on OpenAI’s hosted Evals platform, which the [current OpenAI evaluation guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices) says is scheduled to become read-only on 2026-10-31 and shut down on 2026-11-30.
+The evaluation harness, schemas, and synthetic fixtures are repository-local. Real-PDF golden cases and per-case results stay in a manifest-hashed ignored private directory; only safe aggregate reports may be committed after release review. The harness does not depend on OpenAI’s hosted Evals platform, which the [current OpenAI evaluation guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices) says is scheduled to become read-only on 2026-10-31 and shut down on 2026-11-30.
 
 ## 14. Demonstration plan
 
@@ -361,10 +364,12 @@ FastAPI’s interactive API documentation or a small scripted client is sufficie
 
 ## 15. Delivery window
 
-Implementation is planned for five focused days, totaling approximately 30–40 hours after documentation approval:
+Implementation is provisionally planned for six to eight focused workdays, totaling approximately 43–56 hours after documentation approval. This is a planning envelope, not a promise: a 4–6-hour representative corpus-preparation and CPU-embedding calibration in Phase 1 must produce a measured rebaseline before bulk preparation. If the result exceeds the envelope, the project must explicitly extend the schedule or narrow the v1 evidence allowlist; it may not relax provenance or quality gates.
 
-1. Foundation, contracts, Docker, database, and corpus fixtures
-2. Idempotent ingestion, embeddings, Chroma, and retrieval
+The five workstreams are:
+
+1. Foundation, contracts, Docker, database, and measured preparation calibration
+2. Implement the approved PDF preparation, canonical corpus, and initial hybrid retrieval path
 3. Bounded conversational workflow, OpenAI generation, and citation enforcement
 4. Tests, security cases, audit/feedback, evaluation, and observability
 5. Tuning, benchmark report, README, and interview demo rehearsal
@@ -375,16 +380,17 @@ The detailed checklist lives in [BACKLOG.md](./BACKLOG.md).
 
 | Risk | Mitigation |
 |---|---|
-| The project looks like “just another chatbot.” | Lead with ingestion discipline, evidence boundaries, citation enforcement, evaluation, failure behavior, and production migration decisions. |
+| The project looks like “just another chatbot.” | Lead with evidence boundaries, citation enforcement, evaluation, failure behavior, and production-minded design decisions. |
 | Retrieval misses a relevant rule. | Never equate a miss with universal rules silence; evaluate hit@k; allow one controlled rewrite; show corpus scope. |
 | The model fabricates citation details. | The model emits only response-local IDs; deterministic code constructs canonical citations from stored metadata. |
-| Legacy and Remaster text are mixed. | Allowlist only Player Core and GM Core entries and reject `Legacy Content`. |
-| A rules-site update silently changes answers. | Snapshot and hash every source; require an explicit new corpus version and evaluation run before promotion. |
-| Content use violates a license or trademark condition. | Keep corpus and code licenses separate; complete attribution and policy review before publishing rules data. |
+| Material outside approved GM Core evidence is retrieved. | Enforce the exact source hash, section allowlist, element role, active snapshot, and release class in code. |
+| A source/parser/config update silently changes answers. | Build a new immutable snapshot, report its manifest diff, activate it only on the private development channel after corpus gates, and promote the release channel only after frozen end-to-end acceptance. |
+| PDF layout corrupts a rule or table. | Reconcile layout proposals to canonical native glyphs; review all meaningful tables and anomalies; keep correction overlays explicit. |
+| Content use violates a license, policy, or trademark condition. | Keep private and release corpora separate; publish no derived corpus by default; complete attribution, ORC, Reserved Material, policy, and AI-use review before disclosure. |
 | Provider latency disrupts live play. | Set timeouts and bounded retries; report failure rather than fabricate; benchmark the full path. |
 | Prompt injection appears inside retrieved content. | Treat sources as quoted data, isolate them in prompts, and evaluate adversarial source text. |
 | Costs grow during evaluation. | Use fakes for tests, configurable models, bounded tokens, opt-in live runs, and a small golden set. |
-| The five-day scope expands. | Freeze the v1 boundary; nice-to-haves start only after acceptance gates pass. |
+| The calibrated v1 scope expands. | Re-estimate explicitly, freeze the approved evidence boundary, and start nice-to-haves only after acceptance gates pass. |
 
 ## 17. Approval gate
 
@@ -394,4 +400,3 @@ Approval of this PRD does not by itself authorize implementation. Implementation
 - [TECHNICAL_SPEC.md](./TECHNICAL_SPEC.md);
 - [BACKLOG.md](./BACKLOG.md); and
 - [DECISION_LOG.md](./DECISION_LOG.md).
-

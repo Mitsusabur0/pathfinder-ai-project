@@ -1,0 +1,133 @@
+# Local-only service topology for migration, private Chroma, the API, and opt-in preparation jobs.
+# Only the API is published, and its host binding is loopback. Source and derived data use volumes,
+# never image layers; Chroma has no host port.
+name: rules-arbiter
+
+x-app-environment: &app-environment
+  RULES_ARBITER_ENVIRONMENT: development
+  RULES_ARBITER_BIND_HOST: 0.0.0.0
+  RULES_ARBITER_BIND_PORT: 8000
+  RULES_ARBITER_TRUSTED_LOCAL_CONTAINER_NETWORK: "true"
+  RULES_ARBITER_DATABASE_URL: sqlite:////app/private/rules_arbiter.sqlite3
+  RULES_ARBITER_SQLITE_BUSY_TIMEOUT_MS: 5000
+  RULES_ARBITER_CHROMA_HOST: chroma
+  RULES_ARBITER_CHROMA_PORT: 8000
+  RULES_ARBITER_CHANNEL: development
+  RULES_ARBITER_RELEASE_MODE: private
+  RULES_ARBITER_RETAIN_RAW_CONTENT: "false"
+  RULES_ARBITER_REMOTE_MODEL_ENABLED: "false"
+
+services:
+  migrate:
+    build:
+      context: .
+      target: api
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-environment
+    volumes:
+      - rules_data:/app/private
+    restart: "no"
+    networks: [internal]
+
+  chroma:
+    image: chromadb/chroma:1.5.9
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /data
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma_data:/data
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "cat < /dev/null > /dev/tcp/127.0.0.1/8000"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks: [internal]
+
+  api:
+    build:
+      context: .
+      target: api
+    environment: *app-environment
+    ports:
+      - "127.0.0.1:${RULES_ARBITER_BIND_PORT:-8000}:8000"
+    volumes:
+      - rules_data:/app/private
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      chroma:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+    networks: [internal]
+
+  model-bootstrap:
+    profiles: [model-bootstrap]
+    build:
+      context: .
+      target: preparation
+    command: ["python", "-m", "rules_arbiter.preparation.model_bootstrap"]
+    environment:
+      <<: *app-environment
+      RULES_ARBITER_DOCLING_ARTIFACTS_PATH: /home/appuser/.cache/huggingface/docling-artifacts
+      RULES_ARBITER_BOOTSTRAP_QWEN: "false"
+      HF_HOME: /home/appuser/.cache/huggingface
+    volumes:
+      - model_cache:/home/appuser/.cache/huggingface
+    restart: "no"
+    # Bootstrap is the only profile with outbound network access; it writes only to the model volume.
+    networks: [bootstrap]
+
+  prepare:
+    profiles: [prepare]
+    build:
+      context: .
+      target: preparation
+    environment:
+      <<: *app-environment
+      HF_HOME: /home/appuser/.cache/huggingface
+      RULES_ARBITER_DOCLING_ARTIFACTS_PATH: /home/appuser/.cache/huggingface/docling-artifacts
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - type: bind
+        source: ./Pathfinder 2e GM Core.pdf
+        target: /source/gm-core.pdf
+        read_only: true
+      - rules_data:/app/private
+      - model_cache:/home/appuser/.cache/huggingface
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      chroma:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 8g
+    cpus: 4.0
+    restart: "no"
+    networks: [internal]
+
+networks:
+  internal:
+    internal: true
+  bootstrap:
+
+volumes:
+  rules_data:
+  chroma_data:
+  model_cache:

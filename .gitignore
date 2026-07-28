@@ -1,0 +1,43 @@
+# This repository intentionally tracks code and synthetic fixtures only. The source PDF and
+# every artifact derived from it remain private by default so Git cannot become a publication path.
+
+# Python and tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Licensed source and all source-derived material
+*.pdf
+private/
+data/
+artifacts/
+qa/
+reports/private/
+models/
+model-cache/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+chroma-data/
+
+# Operating-system and editor state
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

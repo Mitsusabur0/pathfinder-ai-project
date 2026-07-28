@@ -1,0 +1,23 @@
+# Keep private/licensed data and local development state outside every image build context.
+# The preparation service receives the source later as an explicit read-only runtime mount.
+.git
+.venv
+private
+data
+artifacts
+qa
+reports/private
+models
+model-cache
+chroma-data
+*.pdf
+*.sqlite*
+*.db*
+.env
+.coverage
+.pytest_cache
+.mypy_cache
+.ruff_cache
+tests
+docs
+

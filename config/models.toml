@@ -1,0 +1,31 @@
+# Immutable local model inputs admitted for Phase 1 calibration.
+# Revisions are repository commit hashes, never mutable branch names. A model is not promoted merely
+# because it appears here; the measured quality, latency, memory, and license gates still apply.
+[e5]
+model_id = "intfloat/multilingual-e5-small"
+revision = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+license = "MIT"
+max_input_tokens = 512
+normalization = "l2"
+query_prefix = "query: "
+document_prefix = "passage: "
+
+[docling]
+layout_model_id = "docling-project/docling-layout-heron"
+layout_revision = "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+table_model_id = "docling-project/docling-models"
+table_revision = "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+remote_services = false
+external_plugins = false
+ocr = false
+
+[qwen3]
+model_id = "Qwen/Qwen3-Embedding-0.6B"
+revision = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+license = "Apache-2.0"
+max_input_tokens = 512
+normalization = "l2"
+padding_side = "left"
+pooling = "last_token"
+query_instruction = "Given a Pathfinder Second Edition rules question, retrieve relevant official GM Core passages that answer it"
+document_instruction = "none"

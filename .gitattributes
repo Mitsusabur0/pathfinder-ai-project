@@ -1,0 +1,10 @@
+# This policy keeps reviews stable across Windows and Linux containers. Git stores text with LF,
+# while developers may still use editor-specific display settings without rewriting whole files.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+
